@@ -1,0 +1,3 @@
+﻿Dec 16 09:00:01 kali sshd: Failed password for root from 192.168.1.50 port 22 ssh2
+Dec 16 09:00:02 kali sshd: Failed password for root from 192.168.1.50 port 22 ssh2
+Dec 16 09:00:03 kali sshd: Failed password for admin from 10.0.0.15 port 22 ssh2
