@@ -9,7 +9,7 @@ log_file = sys.argv[1]
 
 failed_ips = []
 
-with open(log_file, "r") as file:
+with open(log_file, "r", encoding="utf-8-sig") as file:
     for line in file:
         if "Failed password" in line:
             match = re.search(r"from (\d+\.\d+\.\d+\.\d+)", line)
