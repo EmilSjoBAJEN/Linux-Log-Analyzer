@@ -1,22 +1,23 @@
 
 #!/usr/bin/env python3
 
-from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 import re
 import sys
 
 
 log_file = sys.argv[1]
 
-failed_ips = []
-timestamps = []
+# Store timestamps separately for each IP address
+failed_attempts = {}
 
 with open(log_file, "r", encoding="utf-8-sig") as file:
     for line in file:
         if "Failed password" in line:
 
-            # Extract the timestamp from the log line
+            timestamp = None
+
+            # Extract timestamp from log line
             timestamp_match = re.search(
                 r"^([A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})",
                 line
@@ -33,32 +34,87 @@ with open(log_file, "r", encoding="utf-8-sig") as file:
                         "%Y %b %d %H:%M:%S"
                     )
 
-                    timestamps.append(timestamp)
-
-                    print(f"Parsed timestamp: {timestamp}")
-
                 except ValueError:
                     print(f"Invalid timestamp: {timestamp_text}")
 
             else:
                 print("Missing timestamp in log entry")
 
-            # Extract the IP address from the log line
-            match = re.search(r"from (\d+\.\d+\.\d+\.\d+)", line)
+            # Extract IP address
+            ip_match = re.search(
+                r"from (\d+\.\d+\.\d+\.\d+)",
+                line
+            )
 
-            if match:
-                ip = match.group(1)
-                failed_ips.append(ip)
+            # Store timestamp under corresponding IP
+            if ip_match and timestamp is not None:
+                ip = ip_match.group(1)
 
-print(f"Stored timestamps: {len(timestamps)}")
+                if ip not in failed_attempts:
+                    failed_attempts[ip] = []
 
-ip_counts = Counter(failed_ips)
+                failed_attempts[ip].append(timestamp)
 
-print("SSH LOG ANALYZER")
+
+# Count failed attempts per IP
+ip_counts = {
+    ip: len(timestamps)
+    for ip, timestamps in failed_attempts.items()
+}
+
+total_attempts = sum(ip_counts.values())
+
+
+# Detect repeated failures within a rolling 60-second window
+window_duration = timedelta(seconds=60)
+threshold = 5
+
+suspicious_ips = {}
+
+for ip, timestamps in failed_attempts.items():
+
+    # Sort timestamps chronologically
+    timestamps.sort()
+
+    left = 0
+    max_attempts = 0
+
+    for right in range(len(timestamps)):
+
+        # Move the start of the window forward
+        # while the time difference is greater than 60 seconds
+        while timestamps[right] - timestamps[left] > window_duration:
+            left += 1
+
+        # Count attempts inside the current window
+        attempts_in_window = right - left + 1
+
+        if attempts_in_window > max_attempts:
+            max_attempts = attempts_in_window
+
+    # Flag IP if threshold is reached
+    if max_attempts >= threshold:
+        suspicious_ips[ip] = max_attempts
+
+
+# Display results
+print("\nSSH LOG ANALYZER")
 print("----------------")
 
 for ip, count in ip_counts.items():
     print(f"{ip}: {count} attempts")
 
 print("----------------")
-print(f"Total failed attempts: {len(failed_ips)}")
+print(f"Total failed attempts: {total_attempts}")
+
+print("\nSUSPICIOUS IP ADDRESSES")
+print("----------------")
+
+if suspicious_ips:
+    for ip, count in suspicious_ips.items():
+        print(
+            f"[WARNING] {ip}: {count} failed attempts "
+            f"within 60 seconds"
+        )
+else:
+    print("No suspicious activity detected.")
