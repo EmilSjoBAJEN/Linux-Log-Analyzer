@@ -5,13 +5,17 @@ from datetime import datetime, timedelta
 import re
 import sys
 
+if len(sys.argv) < 2:
+    print("Fel: Ange sökväg till en loggfil (t.ex. python log-analyzer.py sample-auth.log)", file=sys.stderr)
+    sys.exit(1)
 
 log_file = sys.argv[1]
 
 # Store timestamps separately for each IP address
 failed_attempts = {}
 
-with open(log_file, "r", encoding="utf-8-sig") as file:
+try:
+    with open(log_file, "r", encoding="utf-8-sig") as file:
     for line in file:
         if "Failed password" in line:
 
@@ -54,6 +58,9 @@ with open(log_file, "r", encoding="utf-8-sig") as file:
                     failed_attempts[ip] = []
 
                 failed_attempts[ip].append(timestamp)
+except FileNotFoundError:
+    print(f"Fel: Loggfilen '{log_file}' kunde inte hittas.", file=sys.stderr)
+    sys.exit(1)
 
 
 # Count failed attempts per IP
