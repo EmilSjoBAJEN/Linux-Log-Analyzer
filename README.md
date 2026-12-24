@@ -1,4 +1,3 @@
-
 # Linux Log Analyzer
 
 ## About
@@ -12,6 +11,8 @@ A Python-based tool for analyzing Linux authentication logs and detecting failed
 - Convert timestamps into Python datetime objects.
 - Handle invalid or missing timestamps without crashing.
 - Handle UTF-8 BOM when reading log files.
+- Detect repeated failed login attempts within a rolling 60-second window.
+- Export analysis reports to a text file.
 
 ## Timestamp Handling
 Linux authentication logs commonly use timestamps without a year, for example:
@@ -30,14 +31,55 @@ Invalid or missing timestamps are reported, while the analyzer continues process
 ## Usage
 
 ### Windows PowerShell
+
+Run analysis in the terminal:
+
 ```powershell
 python .\log-analyzer.py .\sample-auth.log
 ```
 
+Save the report to a file:
+
+```powershell
+python .\log-analyzer.py .\sample-auth.log --output rapport.txt
+```
+
+The short flag can also be used:
+
+```powershell
+python .\log-analyzer.py .\sample-auth.log -o rapport.txt
+```
+
+Display help:
+
+```powershell
+python .\log-analyzer.py --help
+```
+
+Display version:
+
+```powershell
+python .\log-analyzer.py --version
+```
+
 ### Linux
+
+Run analysis in the terminal:
+
 ```bash
 python3 log-analyzer.py sample-auth.log
 ```
+
+Save the report to a file:
+
+```bash
+python3 log-analyzer.py sample-auth.log --output rapport.txt
+```
+
+## Error Handling
+- Returns exit code `1` if the log file cannot be found.
+- Returns exit code `1` if the report cannot be saved.
+- Reports invalid or missing timestamps without stopping the analysis.
 
 ## Project Status
 Early development.
