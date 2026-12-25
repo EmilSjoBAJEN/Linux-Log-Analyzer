@@ -7,18 +7,36 @@ import re
 import sys
 
 
+def verify_environment():
+    """Verify that the script runs in a supported environment."""
+
+    # Check Python version
+    if sys.version_info < (3, 8):
+        print(
+            "Error: Python 3.8 or newer is required.",
+            file=sys.stderr
+        )
+        sys.exit(1)
+
+    # Check supported operating systems
+    if sys.platform not in ("linux", "win32"):
+        print(
+            f"Error: Unsupported operating system: {sys.platform}",
+            file=sys.stderr
+        )
+        sys.exit(1)
+
+
 def parse_arguments():
     parser = argparse.ArgumentParser(
         description="Analyze Linux authentication logs for failed SSH login attempts."
     )
-
 
     parser.add_argument(
         "--version",
         action="version",
         version="Linux Log Analyzer 1.0.0"
     )
-
 
     parser.add_argument(
         "log_file",
@@ -90,6 +108,20 @@ def analyze_log(log_file):
         )
         sys.exit(1)
 
+    except PermissionError:
+        print(
+            f"Error: Permission denied when reading '{log_file}'.",
+            file=sys.stderr
+        )
+        sys.exit(1)
+
+    except OSError as error:
+        print(
+            f"Error: Could not read log file: {error}",
+            file=sys.stderr
+        )
+        sys.exit(1)
+
     return failed_attempts
 
 
@@ -157,6 +189,8 @@ def generate_report(failed_attempts):
 
 
 def main():
+    verify_environment()
+
     args = parse_arguments()
 
     failed_attempts = analyze_log(args.log_file)
